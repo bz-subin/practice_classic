@@ -1,8 +1,7 @@
 from flask import Flask
-from flask import Flask, render_template, request, redirect
+from flask import Flask, render_template, request, redirect, url_for
 from flask_sqlalchemy import SQLAlchemy #DB 도구 추가
 import os
-
 
 app = Flask(__name__)
 
@@ -29,23 +28,42 @@ class Post(db.Model):
 # 실제로 DB 파일을 만드는 명령어
 with app.app_context():
     db.create_all()
-
-@app.route("/", methods=['GET']) #실행 시 함수 작동
-def home():
-    return render_template('index.html') #오
 #-------------------------ai
+
+# 임시 DB 역할을 할 리스트 (서버 끄기 전까지 유지)
+temp_db = []
+
+@app.route('/')
+def index(): # R 전체 목록 조회
+    return render_template('index.html', tasks=temp_db) #* 던지는 부분
+
+@app.route('/input_go', methods=['POST'])
+def add(): #* C
+    content = request.form.get("input-user") #유저 입력
+    if content: #ID 생성 (마지막 ID + 1)
+        new_id = temp_db[-1]['id'] + 1 if temp_db else 1
+        temp_db.append({"id": new_id, "content": content})
+    return redirect(url_for('index'))
+
+
+@app.route('/edit/<int:task_id>', methods=['POST'])
+def edit(task_id): #* U
+    new_content = request.form.get("RRR")
+    for task in temp_db:
+        if task['id'] == task_id:
+            task['content'] = new_content
+            break
+    return redirect(url_for('index'))
+
+
+@app.route('/delete/<int:task_id>', methods=['POST'])
+def delete(task_id):
+    #* D
+    global temp_db
+    temp_db = [t for t in temp_db if t['id'] != task_id]
+    return redirect(url_for('index'))
+
 
 if __name__ == "__main__":  
     port = int(os.environ.get("PORT", 10000))
     app.run(host="0.0.0.0", port=port, debug=True)
-
-
-
-
-
-
-
-#파이썬의 모든 파일은 실행 시 __name__이라는 숨겨진 이름표를 갖는다.
-
-# 터미널에서 app.py를 직접 입력해서 열면 __name__이 __main__으로 바뀐다.
-# 다른 파일을 실행해서 이 파일의 기능만 빌려쓰면 __name__은 파일명인 app으로 바뀐다.
